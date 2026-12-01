@@ -1,4 +1,4 @@
-# EC2 Security Group
+# EC2 SECURITY GROUP
 
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.name}-sg"
@@ -12,22 +12,35 @@ resource "aws_security_group" "ec2_sg" {
 }
 
 
-# Allow HTTP traffic only from the Application Load Balancer.
+# EC2 INBOUND RULE — ALB TO NGINX
 
-resource "aws_vpc_security_group_ingress_rule" "http_from_alb" {
+resource "aws_vpc_security_group_ingress_rule" "https_from_alb" {
   count = var.alb_security_group_id != null ? 1 : 0
 
   security_group_id            = aws_security_group.ec2_sg.id
   referenced_security_group_id = var.alb_security_group_id
 
-  description = "HTTP from the Application Load Balancer"
+  description = "HTTPS from the Application Load Balancer to Nginx"
   ip_protocol = "tcp"
   from_port   = var.application_port
   to_port     = var.application_port
 }
 
 
-# Allow outbound traffic for updates, AWS APIs, and application dependencies.
+# EC2 OUTBOUND RULE — RDS POSTGRESQL
+
+resource "aws_vpc_security_group_egress_rule" "postgres" {
+  security_group_id            = aws_security_group.ec2_sg.id
+  referenced_security_group_id = var.rds_security_group_id
+
+  description = "Allow PostgreSQL traffic to RDS"
+  ip_protocol = "tcp"
+  from_port   = 5432
+  to_port     = 5432
+}
+
+
+# EC2 OUTBOUND RULE — INTERNET AND AWS SERVICES
 
 resource "aws_vpc_security_group_egress_rule" "all_ipv4" {
   security_group_id = aws_security_group.ec2_sg.id
@@ -38,9 +51,9 @@ resource "aws_vpc_security_group_egress_rule" "all_ipv4" {
 }
 
 
-# EC2 Instance
+# EC2 INSTANCE
 
-resource "aws_instance" "this" {
+resource "aws_instance" "ec2" {
   ami           = var.ec2_ami_id
   instance_type = var.ec2_instance_type
 
@@ -79,12 +92,10 @@ resource "aws_instance" "this" {
     ManagedBy = "Terraform"
   })
 
-  # Application deployment configuration.
+  # APPLICATION DEPLOYMENT CONFIGURATION
+
   # The backend path and ASGI entry point match the repository structure.
   # Update these values if the application layout changes.
-
-
-
 
   lifecycle {
     precondition {
@@ -98,7 +109,8 @@ resource "aws_instance" "this" {
   }
 }
 
-# Optional SSH access from explicitly approved IPv4 CIDRs.
+
+# EC2 INBOUND RULE — RESTRICTED SSH ACCESS
 
 resource "aws_vpc_security_group_ingress_rule" "ssh" {
   for_each = var.ssh_allowed_cidrs

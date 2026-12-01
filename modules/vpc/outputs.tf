@@ -1,7 +1,7 @@
 
 output "vpc_id" {
   description = "VPC ID."
-  value       = aws_vpc.this.id
+  value       = aws_vpc.main.id
 }
 
 output "public_subnet_ids" {
@@ -21,7 +21,7 @@ output "database_subnet_ids" {
 
 output "igw_id" {
   description = "Internet Gateway ID."
-  value       = aws_internet_gateway.this.id
+  value       = aws_internet_gateway.main.id
 }
 
 output "alb_security_group_id" {

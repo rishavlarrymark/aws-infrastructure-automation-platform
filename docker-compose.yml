@@ -1,0 +1,53 @@
+
+services:
+
+  # ============================================================
+  # 1. FASTAPI APPLICATION
+  # ============================================================
+
+  api:
+    build:
+      context: ./application/backend
+
+    expose:
+      - "8000"
+
+    networks:
+      - application-network
+
+    restart: unless-stopped
+
+
+  # ============================================================
+  # 2. NGINX HTTPS REVERSE PROXY
+  # ============================================================
+
+  nginx:
+    image: nginx:stable
+
+    ports:
+      - "8443:8443"
+
+    volumes:
+      # Nginx reverse proxy configuration
+      - ./application/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+      # Backend TLS certificates
+      - /etc/task-management/tls:/etc/nginx/tls:ro
+
+    depends_on:
+      - api
+
+    networks:
+      - application-network
+
+    restart: unless-stopped
+
+
+# ============================================================
+# 3. APPLICATION DOCKER NETWORK
+# ============================================================
+
+networks:
+  application-network:
+    driver: bridge

@@ -28,7 +28,7 @@ resource "aws_vpc" "main" {
 resource "aws_subnet" "public" {
   count = length(var.availability_zones)
 
-  vpc_id                  = aws_vpc.this.id
+  vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(var.vpc_cidr_block, 8, count.index + 1)
   availability_zone       = var.availability_zones[count.index]
   map_public_ip_on_launch = true
@@ -46,7 +46,7 @@ resource "aws_subnet" "public" {
 resource "aws_subnet" "application" {
   count = length(var.availability_zones)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.main.id
   cidr_block        = cidrsubnet(var.vpc_cidr_block, 8, count.index + 11)
   availability_zone = var.availability_zones[count.index]
 
@@ -63,7 +63,7 @@ resource "aws_subnet" "application" {
 resource "aws_subnet" "database" {
   count = length(var.availability_zones)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.main.id
   cidr_block        = cidrsubnet(var.vpc_cidr_block, 8, count.index + 21)
   availability_zone = var.availability_zones[count.index]
 
@@ -95,7 +95,7 @@ resource "aws_internet_gateway" "main" {
 # NAT GATEWAY ELASTIC IP
 
 resource "aws_eip" "nat" {
-  count  = 1
+  # count  = 1
   domain = "vpc"
 
   tags = merge(var.tags, {
@@ -112,8 +112,8 @@ resource "aws_nat_gateway" "main" {
 
   depends_on = [
     aws_internet_gateway.main,
-    aws_route.public_internet,
-    aws_route_table_association.public
+    # aws_route.public_internet,
+    # aws_route_table_association.public
   ]
 
   tags = merge(var.tags, {
@@ -217,47 +217,6 @@ resource "aws_route_table_association" "database" {
 
   subnet_id      = aws_subnet.database[count.index].id
   route_table_id = aws_route_table.database.id
-}
-
-
-# =============================
-# SECURITY GROUP CONFIGURATION
-# =============================
-
-# Use this for public ALB HTTP/HTTPS-facing resources only.
-
-resource "aws_security_group" "alb_sg" {
-  name        = "${var.name}-alb-sg"
-  description = "Allow public HTTP and HTTPS traffic"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "HTTP"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    description     = "Allow traffic to application instances"
-    from_port       = 8000
-    to_port         = 8000
-    protocol        = "tcp"
-    security_groups = [aws_security_group.ec2_sg.id]
-  }
-
-  tags = merge(var.tags, {
-    Name = "${var.name}-alb-sg"
-  })
 }
 
 

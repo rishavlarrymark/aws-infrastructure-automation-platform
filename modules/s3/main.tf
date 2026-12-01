@@ -1,23 +1,26 @@
+# S3 BUCKET CONFIGURATION
 
-resource "aws_s3_bucket" "this" {
+resource "aws_s3_bucket" "application" {
   bucket = var.bucket_name
   tags   = var.tags
 }
 
-# Enable versioning
 
-resource "aws_s3_bucket_versioning" "this" {
-  bucket = aws_s3_bucket.this.id
+# S3 VERSIONING CONFIGURATION
+
+resource "aws_s3_bucket_versioning" "application" {
+  bucket = aws_s3_bucket.application.id
 
   versioning_configuration {
     status = "Enabled"
   }
 }
 
-# Enable server-side encryption
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
-  bucket = aws_s3_bucket.this.id
+# S3 ENCRYPTION CONFIGURATION
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "application" {
+  bucket = aws_s3_bucket.application.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -26,10 +29,11 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   }
 }
 
-# Block public access
 
-resource "aws_s3_bucket_public_access_block" "this" {
-  bucket = aws_s3_bucket.this.id
+# S3 PUBLIC ACCESS BLOCK CONFIGURATION
+
+resource "aws_s3_bucket_public_access_block" "application" {
+  bucket = aws_s3_bucket.application.id
 
   block_public_acls       = true
   block_public_policy     = true
@@ -37,16 +41,18 @@ resource "aws_s3_bucket_public_access_block" "this" {
   restrict_public_buckets = true
 }
 
-# Deny insecure HTTP requests
+
+# S3 TRANSPORT SECURITY POLICY
 
 data "aws_iam_policy_document" "bucket_security" {
   statement {
     sid     = "DenyInsecureTransport"
     effect  = "Deny"
     actions = ["s3:*"]
+
     resources = [
-      aws_s3_bucket.this.arn,
-      "${aws_s3_bucket.this.arn}/*"
+      aws_s3_bucket.application.arn,
+      "${aws_s3_bucket.application.arn}/*"
     ]
 
     principals {
@@ -62,17 +68,21 @@ data "aws_iam_policy_document" "bucket_security" {
   }
 }
 
-resource "aws_s3_bucket_policy" "this" {
-  bucket = aws_s3_bucket.this.id
+
+# S3 BUCKET POLICY
+
+resource "aws_s3_bucket_policy" "application" {
+  bucket = aws_s3_bucket.application.id
   policy = data.aws_iam_policy_document.bucket_security.json
 
-  depends_on = [aws_s3_bucket_public_access_block.this]
+  depends_on = [aws_s3_bucket_public_access_block.application]
 }
 
-# Lifecycle rule for old object versions
 
-resource "aws_s3_bucket_lifecycle_configuration" "this" {
-  bucket = aws_s3_bucket.this.id
+# S3 LIFECYCLE CONFIGURATION
+
+resource "aws_s3_bucket_lifecycle_configuration" "application" {
+  bucket = aws_s3_bucket.application.id
 
   rule {
     id     = "expire-noncurrent-versions"
@@ -85,10 +95,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
     }
   }
 
-  depends_on = [aws_s3_bucket_versioning.this]
+  depends_on = [aws_s3_bucket_versioning.application]
 }
 
-# Optional read-only IAM policy document
+
+# S3 READ-ONLY IAM POLICY DOCUMENT
 
 data "aws_iam_policy_document" "s3_read_only" {
   count = var.enable_iam ? 1 : 0
@@ -97,16 +108,19 @@ data "aws_iam_policy_document" "s3_read_only" {
     sid       = "ListBucket"
     effect    = "Allow"
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.this.arn]
+    resources = [aws_s3_bucket.application.arn]
   }
 
   statement {
     sid       = "ReadObjects"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.this.arn}/*"]
+    resources = ["${aws_s3_bucket.application.arn}/*"]
   }
 }
+
+
+# S3 READ-ONLY IAM POLICY
 
 resource "aws_iam_policy" "s3_read_only" {
   count = var.enable_iam ? 1 : 0

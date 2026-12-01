@@ -1,3 +1,6 @@
+
+# COMMON RESOURCE TAGS
+
 locals {
   common_tags = {
     Project       = "AWS-Infrastructure-Automation-Platform"

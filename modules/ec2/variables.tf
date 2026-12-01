@@ -1,16 +1,15 @@
+# EC2 IDENTIFICATION
 
 variable "name" {
   description = "Name of the EC2 instance and security group."
   type        = string
 }
 
+
+# NETWORK CONFIGURATION
+
 variable "vpc_id" {
   description = "ID of the existing VPC."
-  type        = string
-}
-
-variable "alb_security_group_id" {
-  description = "Security Group ID of the Application Load Balancer."
   type        = string
 }
 
@@ -25,31 +24,18 @@ variable "associate_public_ip_address" {
   default     = false
 }
 
-variable "ec2_ami_id" {
-  description = "Approved AMI ID in the selected AWS region."
-  type        = string
 
-  validation {
-    condition     = can(regex("^ami-[0-9a-fA-F]+$", var.ec2_ami_id))
-    error_message = "Provide a valid-looking AMI ID."
-  }
-}
+# SECURITY GROUP CONFIGURATION
 
-variable "ec2_instance_type" {
-  description = "EC2 instance type."
-  type        = string
-  default     = "t3.micro"
-}
-
-variable "iam_instance_profile" {
-  description = "Name of the EC2 IAM instance profile."
+variable "alb_security_group_id" {
+  description = "Security Group ID of the ALB allowed to access the application."
   type        = string
 }
 
-# variable "alb_security_group_id" {
-#   description = "Security group ID of the ALB allowed to access the application."
-#   type        = string
-# }
+variable "rds_security_group_id" {
+  description = "Security Group ID of the RDS PostgreSQL database."
+  type        = string
+}
 
 variable "application_port" {
   description = "Port on which the application listens."
@@ -78,11 +64,44 @@ variable "key_name" {
   nullable    = true
 }
 
+
+# AMI CONFIGURATION
+
+variable "ec2_ami_id" {
+  description = "Approved AMI ID in the selected AWS region."
+  type        = string
+
+  validation {
+    condition     = can(regex("^ami-[0-9a-fA-F]+$", var.ec2_ami_id))
+    error_message = "Provide a valid-looking AMI ID."
+  }
+}
+
+
+# EC2 INSTANCE CONFIGURATION
+
+variable "ec2_instance_type" {
+  description = "EC2 instance type."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "iam_instance_profile" {
+  description = "Name of the EC2 IAM instance profile."
+  type        = string
+}
+
+
+# MONITORING CONFIGURATION
+
 variable "monitoring_enabled" {
   description = "Enable detailed CloudWatch EC2 monitoring."
   type        = bool
   default     = true
 }
+
+
+# EBS STORAGE CONFIGURATION
 
 variable "root_volume_size" {
   description = "Root EBS volume size in GiB."
@@ -108,6 +127,9 @@ variable "ebs_kms_key_id" {
   nullable    = true
 }
 
+
+# USER DATA CONFIGURATION
+
 variable "user_data" {
   description = "Optional EC2 bootstrap script. Do not include secrets."
   type        = string
@@ -115,6 +137,9 @@ variable "user_data" {
   nullable    = true
   sensitive   = true
 }
+
+
+# COMMON TAGS
 
 variable "tags" {
   description = "Common tags applied to EC2 resources."
