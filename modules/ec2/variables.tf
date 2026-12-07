@@ -13,6 +13,12 @@ variable "vpc_id" {
   type        = string
 }
 
+variable "enable_alb_ingress" {
+  description = "Whether to allow HTTPS ingress from the ALB security group."
+  type        = bool
+  default     = true
+}
+
 variable "subnet_id" {
   description = "ID of the existing private subnet."
   type        = string
@@ -28,7 +34,7 @@ variable "associate_public_ip_address" {
 # SECURITY GROUP CONFIGURATION
 
 variable "alb_security_group_id" {
-  description = "Security Group ID of the ALB allowed to access the application."
+  description = "ALB security group ID authorized to access EC2."
   type        = string
 }
 

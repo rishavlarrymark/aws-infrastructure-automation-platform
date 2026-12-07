@@ -1,6 +1,6 @@
-# ================================
+# -------------------------------
 # VPC NETWORK FOUNDATION LAYER
-# ================================
+# -------------------------------
 
 # CREATE VPC AND MULTI-AZ SUBNETS
 
@@ -20,9 +20,9 @@ module "vpc" {
 
 
 
-# ================================
+# ---------------------------------
 # S3 STORAGE CONFIGURATION
-# ================================
+# ---------------------------------
 
 # CREATE APPLICATION STORAGE BUCKET
 
@@ -41,9 +41,9 @@ module "secure_s3" {
 
 
 
-# ================================
+# --------------------------------
 # IAM SECURITY CONFIGURATION
-# ================================
+# --------------------------------
 
 # RETRIEVE CURRENT AWS ACCOUNT ID
 
@@ -75,9 +75,9 @@ module "iam_security" {
 
 
 
-# ================================
+# -----------------------------
 # EC2 COMPUTE CONFIGURATION
-# ================================
+# -----------------------------
 
 # CREATE PRIVATE APPLICATION EC2 INSTANCE
 
@@ -88,6 +88,13 @@ module "ec2_engine" {
   name      = var.ec2_name
   vpc_id    = module.vpc.vpc_id
   subnet_id = module.vpc.application_subnet_ids[0]
+
+  # SECURITY GRPOUP IDs
+  alb_security_group_id = module.alb.alb_security_group_id
+  rds_security_group_id = module.rds.rds_security_group_id
+
+  # ALB INGRESS CONFIGURATION
+  enable_alb_ingress = true
 
   # COMPUTE CONFIGURATION
   ec2_ami_id        = var.ec2_ami_id
@@ -128,9 +135,9 @@ module "ec2_engine" {
 
 
 
-# ================================
+# -------------------------------
 # RDS DATABASE CONFIGURATION
-# ================================
+# -------------------------------
 
 # CREATE PRIVATE POSTGRESQL DATABASE
 
@@ -142,31 +149,29 @@ module "rds" {
   rds_name = var.rds_name
 
   # EXISTING VPC INFRASTRUCTURE
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.database_subnet_ids
+  vpc_id              = module.vpc.vpc_id
+  database_subnet_ids = module.vpc.database_subnet_ids
 
   # APPLICATION EC2 SECURITY GROUP
-  application_security_group_ids = [
-    module.ec2_engine.security_group_id
-  ]
+  application_security_group_ids = [module.ec2_engine.security_group_id]
 
   # DATABASE CONFIGURATION
-  rds_username   = var.rds_username
-  engine_version = var.rds_engine_version
-  instance_class = var.rds_instance_class
+  rds_username       = var.rds_username
+  rds_engine_version = var.rds_engine_version
+  rds_instance_class = var.rds_instance_class
 
   # STORAGE CONFIGURATION
-  allocated_storage     = var.rds_allocated_storage
-  max_allocated_storage = var.rds_max_allocated_storage
+  rds_allocated_storage     = var.rds_allocated_storage
+  rds_max_allocated_storage = var.rds_max_allocated_storage
 
   # AVAILABILITY AND BACKUP CONFIGURATION
-  backup_retention_period = var.rds_backup_retention_period
-  multi_az                = true
+  rds_backup_retention_period = var.rds_backup_retention_period
+  rds_multi_az                = true
 
   # DELETION PROTECTION AND SNAPSHOT CONFIGURATION
-  deletion_protection       = true
-  skip_final_snapshot       = false
-  final_snapshot_identifier = "${var.rds_name}-final-snapshot"
+  rds_deletion_protection       = true
+  rds_skip_final_snapshot       = false
+  rds_final_snapshot_identifier = "${var.rds_name}-final-snapshot"
 
   # COMMON RESOURCE TAGS
   tags = local.common_tags
@@ -175,9 +180,9 @@ module "rds" {
 
 
 
-# ===========================================
+# -------------------------------------------
 # APPLICATION LOAD BALANCER CONFIGURATION.
-# ===========================================
+# -------------------------------------------
 
 # CREATE INTERNET-FACING APPLICATION LOAD BALANCER
 
@@ -216,9 +221,9 @@ resource "aws_vpc_security_group_ingress_rule" "https_from_alb" {
 
 
 
-#====================================
+# ---------------------------------------
 # AUTO SCALING GROUP CONFIGURATIONS
-#====================================
+# ---------------------------------------
 
 module "asg" {
   source = "../../modules/asg"
@@ -252,9 +257,9 @@ module "asg" {
 
 
 
-# ================================
+# --------------------------------
 # ALB TARGET GROUP ATTACHMENT
-# ================================
+# --------------------------------
 
 # # REGISTER APPLICATION EC2 INSTANCE WITH ALB TARGET GROUP
 # resource "aws_lb_target_group_attachment" "application" {

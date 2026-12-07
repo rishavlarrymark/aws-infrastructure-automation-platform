@@ -19,7 +19,7 @@ resource "aws_security_group" "alb_sg" {
 
 # Allow HTTPS traffic from the internet
 resource "aws_vpc_security_group_ingress_rule" "https" {
-  security_group_id = aws_security_group.alb.id
+  security_group_id = aws_security_group.alb_sg.id
   description       = "HTTPS inbound traffic"
 
   ip_protocol = "tcp"
@@ -125,6 +125,7 @@ resource "aws_lb_target_group" "app" {
 
 # Accept HTTPS traffic and forward it to the application target group
 resource "aws_lb_listener" "https" {
+  count             = var.certificate_arn != null ? 1 : 0
   load_balancer_arn = aws_lb.alb.arn
   port              = 443
   protocol          = "HTTPS"

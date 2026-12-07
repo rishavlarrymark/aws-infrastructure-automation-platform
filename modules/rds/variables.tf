@@ -13,26 +13,20 @@ variable "vpc_id" {
   type        = string
 }
 
-variable "subnet_ids" {
+variable "database_subnet_ids" {
   description = "Private subnet IDs for the RDS DB subnet group."
   type        = list(string)
 
   validation {
-    condition     = length(var.subnet_ids) >= 2
+    condition     = length(var.database_subnet_ids) >= 2
     error_message = "At least two subnet IDs are required."
   }
 }
 
-variable "application_security_group_ids" {
-  description = "Application security groups permitted to access PostgreSQL."
-  type        = list(string)
-
-  validation {
-    condition     = length(var.application_security_group_ids) > 0
-    error_message = "At least one application security group ID is required."
-  }
+variable "application_security_group_id" {
+  description = "Application EC2 security group ID authorized (permitted) to access RDS PostgreSQL."
+  type        = string
 }
-
 
 # DATABASE CONFIGURATION
 
@@ -51,15 +45,6 @@ variable "rds_engine_version" {
   description = "Supported PostgreSQL engine version."
   type        = string
 }
-
-
-# SECRETS MANAGER CONFIGURATION
-
-variable "rds_secret_arn" {
-  description = "ARN of the AWS Secrets Manager secret containing RDS credentials."
-  type        = string
-}
-
 
 # DATABASE INSTANCE CONFIGURATION
 

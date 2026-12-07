@@ -24,11 +24,6 @@ output "igw_id" {
   value       = aws_internet_gateway.main.id
 }
 
-output "alb_security_group_id" {
-  description = "Security group ID for public-facing resources."
-  value       = aws_security_group.alb_sg.id
-}
-
 output "public_subnet_az_mapping" {
   description = "Mapping of public subnet IDs to Availability Zones."
   value = [

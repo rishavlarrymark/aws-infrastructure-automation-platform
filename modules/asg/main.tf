@@ -1,6 +1,6 @@
-#==========================
+#----------------------------
 # 1. EC2 LAUNCH TEMPLATE
-#==========================
+#----------------------------
 
 resource "aws_launch_template" "app" {
   name_prefix   = "${var.name}-"
@@ -75,7 +75,7 @@ resource "aws_autoscaling_group" "app" {
   max_size         = var.max_size
 
   # Deploy instances in private subnets
-  vpc_zone_identifier = var.private_subnet_ids
+  vpc_zone_identifier = var.application_subnet_ids
 
   # Attach ALB Target Group
   target_group_arns = [var.target_group_arn]
@@ -102,8 +102,6 @@ resource "aws_autoscaling_group" "app" {
       instance_warmup        = var.default_instance_warmup
       skip_matching          = true
     }
-
-    triggers = ["launch_template"]
   }
 
   # Common Project Tags

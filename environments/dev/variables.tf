@@ -1,18 +1,34 @@
 
-# ================================
-# AWS REGION CONFIGURATION
-# ================================
+# ---------------------------------
+# ENVIRONMENT CONFIGURATION
+# ---------------------------------
+variable "environment" {
+  description = "Deployment environment."
+  type        = string
 
+  validation {
+    condition     = contains(["dev", "stage", "prod"], var.environment)
+    error_message = "Environment must be dev, stage, or prod."
+  }
+}
+
+# --------------------------------
+# AWS REGION CONFIGURATION
+# --------------------------------
 variable "aws_region" {
-  description = "AWS region where development infrastructure is deployed."
+  description = "AWS region for infrastructure deployment."
   type        = string
   default     = "ap-south-1"
 }
 
+variable "aws_account_id" {
+  description = "Expected AWS account ID."
+  type        = string
+}
 
-# ================================
+# --------------------------------
 # VPC NETWORK CONFIGURATION
-# ================================
+# --------------------------------
 
 variable "vpc_name" {
   description = "Name prefix for the VPC infrastructure."
@@ -47,9 +63,9 @@ variable "db_subnet_cidrs" {
 
 
 
-# =========================================
+# ----------------------------------------
 # IAM ROLE AND PERMISSION CONFIGURATION
-# =========================================
+# ----------------------------------------
 
 variable "iam_role_name" {
   description = "IAM role name assigned to application EC2 instances."
@@ -75,9 +91,9 @@ variable "ecr_repository_name" {
 
 
 
-# ================================
+# --------------------------------
 # S3 STORAGE CONFIGURATION
-# ================================
+# --------------------------------
 
 variable "s3_bucket_name" {
   description = "Globally unique S3 bucket name for the environment."
@@ -98,9 +114,9 @@ variable "s3_noncurrent_version_expiration_days" {
 
 
 
-# ================================
+# --------------------------------
 # RDS DATABASE CONFIGURATION
-# ================================
+# --------------------------------
 
 variable "rds_name" {
   description = "Unique identifier for the PostgreSQL RDS database."
@@ -146,9 +162,9 @@ variable "rds_backup_retention_period" {
 
 
 
-# ============================================
+# --------------------------------------------
 # EC2 COMPUTE AND CONTAINER CONFIGURATION
-# ============================================
+# --------------------------------------------
 
 # EC2 IDENTIFICATION
 variable "ec2_name" {
@@ -251,9 +267,9 @@ variable "application_port" {
 
 
 
-# ================================
+# --------------------------------
 # ALB CONFIGURATION
-# ================================
+# --------------------------------
 
 # ALB IDENTIFICATION
 variable "alb_name" {
@@ -263,16 +279,18 @@ variable "alb_name" {
 
 # HTTPS CERTIFICATE CONFIGURATION
 variable "certificate_arn" {
-  description = "ACM certificate ARN for the ALB HTTPS listener."
+  description = "ACM certificate ARN; null disables HTTPS in LocalStack."
   type        = string
+  default     = null
+  nullable    = true
 }
 
 
 
 
-# ================================
+# --------------------------------
 # AUTO SCALING GROUP CONFIGURATION
-# ================================
+# --------------------------------
 
 # ASG IDENTIFICATION
 variable "asg_name" {
@@ -321,14 +339,12 @@ variable "asg_instance_warmup" {
 
 
 
-# ================================
+# --------------------------------
 # COMMON RESOURCE TAGS
-# ================================
+# --------------------------------
 
 variable "tags" {
   description = "Common tags applied to environment infrastructure resources."
   type        = map(string)
   default     = {}
 }
-
-

@@ -15,17 +15,19 @@ resource "aws_security_group" "ec2_sg" {
 # EC2 INBOUND RULE — ALB TO NGINX
 
 resource "aws_vpc_security_group_ingress_rule" "https_from_alb" {
-  count = var.alb_security_group_id != null ? 1 : 0
+  # count = var.alb_security_group_id != null ? 1 : 0
+  count = var.enable_alb_ingress ? 1 : 0
 
   security_group_id            = aws_security_group.ec2_sg.id
   referenced_security_group_id = var.alb_security_group_id
 
-  description = "HTTPS from the Application Load Balancer to Nginx"
+  description = "Allow inbound traffic from ALB to Nginx"
   ip_protocol = "tcp"
   from_port   = var.application_port
   to_port     = var.application_port
-}
 
+  tags = local.common_tags
+}
 
 # EC2 OUTBOUND RULE — RDS POSTGRESQL
 
@@ -37,17 +39,22 @@ resource "aws_vpc_security_group_egress_rule" "postgres" {
   ip_protocol = "tcp"
   from_port   = 5432
   to_port     = 5432
+
+  tags = local.common_tags
 }
 
+# EC2 OUTBOUND RULE — HTTPS TO INTERNET AND AWS SERVICES
 
-# EC2 OUTBOUND RULE — INTERNET AND AWS SERVICES
-
-resource "aws_vpc_security_group_egress_rule" "all_ipv4" {
+resource "aws_vpc_security_group_egress_rule" "https_ipv4" {
   security_group_id = aws_security_group.ec2_sg.id
 
-  description = "Outbound IPv4 traffic"
+  description = "Allow outbound HTTPS traffic"
   cidr_ipv4   = "0.0.0.0/0"
-  ip_protocol = "-1"
+  ip_protocol = "tcp"
+  from_port   = 443
+  to_port     = 443
+
+  tags = local.common_tags
 }
 
 
