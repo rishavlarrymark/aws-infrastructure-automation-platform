@@ -1,12 +1,12 @@
-# ===================
+# --------------------
 # CURRENT AWS REGION
-# ===================
+# --------------------
 
 data "aws_region" "current" {}
 
-# ===================
+# -------------------
 # VPC CONFIGURATION
-# ===================
+# -------------------
 
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr_block
@@ -19,9 +19,9 @@ resource "aws_vpc" "main" {
 }
 
 
-# ======================
+# ----------------------
 # SUBNET CONFIGURATION
-# ======================
+# ----------------------
 
 # PUBLIC SUBNETS
 
@@ -75,9 +75,9 @@ resource "aws_subnet" "database" {
 }
 
 
-# ===============================
+# ----------------------------------
 # INTERNET GATEWAY CONFIGURATION
-# ===============================
+# ----------------------------------
 
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
@@ -88,14 +88,14 @@ resource "aws_internet_gateway" "main" {
 }
 
 
-# ===========================
+# ------------------------------
 # NAT GATEWAY CONFIGURATION
-# ===========================
+# -----------------------------
 
 # NAT GATEWAY ELASTIC IP
 
 resource "aws_eip" "nat" {
-  # count  = 1
+  count  = var.enable_nat_gateway ? 1 : 0
   domain = "vpc"
 
   tags = merge(var.tags, {
@@ -107,7 +107,8 @@ resource "aws_eip" "nat" {
 # NAT GATEWAY
 
 resource "aws_nat_gateway" "main" {
-  allocation_id = aws_eip.nat.id
+  count         = var.enable_nat_gateway ? 1 : 0
+  allocation_id = aws_eip.nat[0].id
   subnet_id     = aws_subnet.public[0].id
 
   depends_on = [
@@ -122,9 +123,9 @@ resource "aws_nat_gateway" "main" {
 }
 
 
-# ===========================
+# -------------------------------
 # ROUTE TABLE CONFIGURATION
-# ===========================
+# ------------------------------
 # Creates separate routing tables for public, application, and database subnets.
 
 # PUBLIC ROUTE TABLE
@@ -163,9 +164,9 @@ resource "aws_route_table" "database" {
 }
 
 
-# =====================
+# ---------------------
 # ROUTE CONFIGURATION
-# =====================
+# ---------------------
 # Adds routing rules to route tables to control where network traffic is forwarded.
 
 # PUBLIC INTERNET ROUTE
@@ -180,15 +181,17 @@ resource "aws_route" "public_internet" {
 # PRIVATE APPLICATION INTERNET ROUTE THROUGH NAT
 
 resource "aws_route" "private_internet" {
+  count = var.enable_nat_gateway ? 1 : 0
+
   route_table_id         = aws_route_table.application.id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.main.id
+  nat_gateway_id         = aws_nat_gateway.main[0].id
 }
 
 
-# ======================================
+# -----------------------------------------
 # ROUTE TABLE ASSOCIATION CONFIGURATION
-# ======================================
+# -----------------------------------------
 
 # ASSOCIATE PUBLIC SUBNETS WITH THE PUBLIC ROUTE TABLE
 
@@ -220,13 +223,13 @@ resource "aws_route_table_association" "database" {
 }
 
 
-# ==================================================
+# ---------------------------------------------------
 # NETWORK ACCESS CONTROL LIST (NACL) CONFIGURATION
-# ==================================================
+# ---------------------------------------------------
 
-# ===========================
+# ----------------------------
 # PUBLIC NACL CONFIGURATION
-# ===========================
+# ----------------------------
 
 # PUBLIC NACL
 
@@ -239,9 +242,9 @@ resource "aws_network_acl" "public" {
 }
 
 
-# ==========================
+# ---------------------------
 # PUBLIC NACL INBOUND RULES
-# ==========================
+# ---------------------------
 
 # HTTP INBOUND RULE
 
@@ -282,9 +285,9 @@ resource "aws_network_acl_rule" "public_in_ephemeral" {
   to_port        = 65535
 }
 
-# ============================
+# ----------------------------
 # PUBLIC NACL OUTBOUND RULES
-# ============================
+# ----------------------------
 
 # ALB TO APPLICATION SUBNETS
 
@@ -327,9 +330,9 @@ resource "aws_network_acl_rule" "public_out_ephemeral" {
   to_port        = 65535
 }
 
-# =======================================
+# -------------------------------------------
 # PUBLIC NACL ASSOCIATION CONFIGURATION
-# =======================================
+# -------------------------------------------
 
 # PUBLIC SUBNET NACL ASSOCIATIONS
 
@@ -341,9 +344,9 @@ resource "aws_network_acl_association" "public" {
 }
 
 
-# ===============================
+# ----------------------------------
 # APPLICATION NACL CONFIGURATION
-# ===============================
+# ----------------------------------
 
 # APPLICATION NACL
 
@@ -355,9 +358,9 @@ resource "aws_network_acl" "application" {
   })
 }
 
-# ===============================
+# --------------------------------
 # APPLICATION NACL INBOUND RULES
-# ===============================
+# --------------------------------
 
 # ALLOW ALB TRAFFIC TO FASTAPI APPLICATION ON PORT 8000
 
@@ -387,9 +390,9 @@ resource "aws_network_acl_rule" "application_in_ephemeral" {
   to_port        = 65535
 }
 
-# ================================
+# -----------------------------------
 # APPLICATION NACL OUTBOUND RULES
-# ================================
+# -----------------------------------
 
 # ALLOW POSTGRESQL TRAFFIC TO DATABASE SUBNETS
 
@@ -434,9 +437,9 @@ resource "aws_network_acl_rule" "application_out_ephemeral" {
   to_port        = 65535
 }
 
-# ==============================
+# --------------------------------
 # APPLICATION NACL ASSOCIATIONS
-# ==============================
+# --------------------------------
 
 # PRIVATE APPLICATION-SUBNET NACL ASSOCIATIONS
 
@@ -447,9 +450,9 @@ resource "aws_network_acl_association" "application" {
   network_acl_id = aws_network_acl.application.id
 }
 
-# =============================
+# -------------------------------
 # DATABASE NACL CONFIGURATION
-# =============================
+# -------------------------------
 
 # DATABASE NACL
 
@@ -461,9 +464,9 @@ resource "aws_network_acl" "database" {
   })
 }
 
-# ============================
+# ----------------------------
 # DATABASE NACL INBOUND RULES
-# ============================
+# ----------------------------
 
 # ALLOW POSTGRESQL TRAFFIC FROM APPLICATION SUBNETS
 
@@ -480,9 +483,9 @@ resource "aws_network_acl_rule" "database_in_application" {
   to_port        = 5432
 }
 
-# ============================
+# ------------------------------
 # DATABASE NACL OUTBOUND RULES
-# ============================
+# ------------------------------
 
 # ALLOW EPHEMERAL RETURN TRAFFIC TO APPLICATION SUBNETS
 
@@ -499,9 +502,9 @@ resource "aws_network_acl_rule" "database_out_application" {
   to_port        = 65535
 }
 
-# ============================
+# -----------------------------
 # DATABASE NACL ASSOCIATIONS
-# ============================
+# -----------------------------
 
 # PRIVATE DATABASE-SUBNET NACL ASSOCIATIONS
 
@@ -513,9 +516,9 @@ resource "aws_network_acl_association" "database" {
 }
 
 
-# ============================
+# ----------------------------
 # VPC ENDPOINT CONFIGURATION
-# ============================
+# ----------------------------
 
 # S3 GATEWAY VPC ENDPOINT
 

@@ -39,11 +39,6 @@ output "rds_username" {
 
 # RDS NETWORK OUTPUTS
 
-output "rds_security_group_id" {
-  description = "ID of the RDS security group used to control inbound database traffic."
-  value       = aws_security_group.rds_sg.id
-}
-
 output "rds_subnet_group_name" {
   description = "Name of the DB subnet group that defines the subnets available to the RDS instance."
   value       = aws_db_subnet_group.rds.name

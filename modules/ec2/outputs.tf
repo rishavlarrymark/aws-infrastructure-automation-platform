@@ -32,11 +32,3 @@ output "subnet_id" {
   description = "Subnet containing the EC2 instance."
   value       = aws_instance.ec2.subnet_id
 }
-
-
-# EC2 SECURITY GROUP OUTPUTS
-
-output "security_group_id" {
-  description = "ID of the security group attached to the EC2 instance."
-  value       = aws_security_group.ec2_sg.id
-}

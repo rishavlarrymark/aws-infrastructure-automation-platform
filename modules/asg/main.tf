@@ -1,35 +1,33 @@
-#----------------------------
-# 1. EC2 LAUNCH TEMPLATE
-#----------------------------
+
+# --------------------------------------------------
+# EC2 LAUNCH TEMPLATE
+# --------------------------------------------------
 
 resource "aws_launch_template" "app" {
   name_prefix   = "${var.name}-"
   image_id      = var.ami_id
   instance_type = var.instance_type
 
-  iam_instance_profile {
-    name = var.instance_profile_name
-  }
+  key_name = var.key_name
 
-  vpc_security_group_ids = [
-    var.security_group_id
-  ]
+  iam_instance_profile { name = var.instance_profile_name }
 
-  # Require IMDSv2
+  vpc_security_group_ids = [var.security_group_id]
+
+  # Instance Metadata Options
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
     http_put_response_hop_limit = 1
   }
 
-  # Detailed CloudWatch Monitoring
-  monitoring {
-    enabled = true
-  }
 
+  # Monitoring & Optimization
+  monitoring { enabled = true }
   ebs_optimized = true
 
-  # Encrypted Root EBS Volume
+
+  # Root EBS Volume
   block_device_mappings {
     device_name = var.root_device_name
 
@@ -41,7 +39,11 @@ resource "aws_launch_template" "app" {
     }
   }
 
-  # EC2 Instance Tags
+
+  # Application Bootstrap
+  user_data = base64encode(var.user_data)
+
+  # Resource Tags
   tag_specifications {
     resource_type = "instance"
 
@@ -50,11 +52,9 @@ resource "aws_launch_template" "app" {
     })
   }
 
-  # EBS Volume Tags
   tag_specifications {
     resource_type = "volume"
-
-    tags = var.tags
+    tags          = var.tags
   }
 
   lifecycle {
@@ -63,9 +63,9 @@ resource "aws_launch_template" "app" {
 }
 
 
-#============================
-# 2. AUTO SCALING GROUP
-#===========================
+# --------------------------------------------------
+# AUTO SCALING GROUP
+# --------------------------------------------------
 
 resource "aws_autoscaling_group" "app" {
   name = "${var.name}-asg"
@@ -74,20 +74,16 @@ resource "aws_autoscaling_group" "app" {
   desired_capacity = var.desired_capacity
   max_size         = var.max_size
 
-  # Deploy instances in private subnets
+  # Network & Load Balancer
   vpc_zone_identifier = var.application_subnet_ids
+  target_group_arns   = [var.target_group_arn]
 
-  # Attach ALB Target Group
-  target_group_arns = [var.target_group_arn]
-
-  # ELB Health Checks
+  # Health Check & Warmup
   health_check_type         = "ELB"
   health_check_grace_period = var.health_check_grace_period
+  default_instance_warmup   = var.default_instance_warmup
 
-  # Instance Warm-up
-  default_instance_warmup = var.default_instance_warmup
-
-  # Launch Template Integration
+  # Launch Template
   launch_template {
     id      = aws_launch_template.app.id
     version = aws_launch_template.app.latest_version
@@ -104,7 +100,7 @@ resource "aws_autoscaling_group" "app" {
     }
   }
 
-  # Common Project Tags
+  # Auto Scaling Group Tags
   dynamic "tag" {
     for_each = merge(var.tags, {
       Name = "${var.name}-asg-instance"
@@ -123,9 +119,9 @@ resource "aws_autoscaling_group" "app" {
 }
 
 
-#=================================================
-# 3. CPU-BASED TARGET TRACKING SCALING POLICY
-#=================================================
+# --------------------------------------------------
+# CPU-BASED SCALING POLICY
+# --------------------------------------------------
 
 resource "aws_autoscaling_policy" "cpu_tracking" {
   name                   = "${var.name}-cpu-tracking"

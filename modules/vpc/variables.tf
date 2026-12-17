@@ -35,6 +35,12 @@ variable "db_subnet_cidrs" {
   type        = list(string)
 }
 
+variable "enable_nat_gateway" {
+  description = "Enable NAT Gateway for private subnet internet access"
+  type        = bool
+  default     = false
+}
+
 variable "tags" {
   description = "Common tags applied to VPC resources."
   type        = map(string)

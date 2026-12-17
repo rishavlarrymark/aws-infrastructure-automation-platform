@@ -153,7 +153,7 @@ module "rds" {
   database_subnet_ids = module.vpc.database_subnet_ids
 
   # APPLICATION EC2 SECURITY GROUP
-  application_security_group_ids = [module.ec2_engine.security_group_id]
+  application_security_group_id = [module.ec2_engine.security_group_id]
 
   # DATABASE CONFIGURATION
   rds_username       = var.rds_username

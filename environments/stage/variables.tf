@@ -1,9 +1,10 @@
 
-# ---------------------------------
+# --------------------------------------------------
 # ENVIRONMENT CONFIGURATION
-# ---------------------------------
+# --------------------------------------------------
+
 variable "environment" {
-  description = "Deployment environment."
+  description = "Deployment environment (dev, stage, or prod)."
   type        = string
 
   validation {
@@ -12,91 +13,99 @@ variable "environment" {
   }
 }
 
-# --------------------------------
-# AWS REGION CONFIGURATION
-# --------------------------------
 variable "aws_region" {
-  description = "AWS region for infrastructure deployment."
+  description = "AWS region where the infrastructure will be deployed."
   type        = string
   default     = "ap-south-1"
 }
 
-variable "aws_account_id" {
-  description = "Expected AWS account ID."
-  type        = string
-}
 
-# --------------------------------
-# VPC NETWORK CONFIGURATION
-# --------------------------------
 
+
+# --------------------------------------------------
+# VPC & NETWORK CONFIGURATION
+# --------------------------------------------------
+
+# VPC IDENTIFICATION
 variable "vpc_name" {
-  description = "Name prefix for the VPC infrastructure."
+  description = "Name assigned to the VPC."
   type        = string
 }
 
 variable "vpc_cidr_block" {
-  description = "CIDR block for the VPC."
+  description = "Primary IPv4 CIDR block allocated to the VPC."
   type        = string
 }
 
+# AVAILABILITY ZONES
 variable "availability_zones" {
-  description = "Availability Zones used for VPC subnet deployment."
+  description = "Availability Zones used to distribute network resources."
   type        = list(string)
 }
 
+# SUBNET CONFIGURATION
 variable "public_subnet_cidrs" {
-  description = "CIDR blocks for public subnets hosting internet-facing resources."
+  description = "CIDR blocks assigned to public subnets."
   type        = list(string)
 }
 
 variable "app_subnet_cidrs" {
-  description = "CIDR blocks for private application subnets."
+  description = "CIDR blocks assigned to private application subnets."
   type        = list(string)
 }
 
 variable "db_subnet_cidrs" {
-  description = "CIDR blocks for private database subnets."
+  description = "CIDR blocks assigned to private database subnets."
   type        = list(string)
+}
+
+# NAT GATEWAY
+variable "enable_nat_gateway" {
+  description = "Whether to provision a NAT Gateway for private subnet internet access."
+  type        = bool
+  default     = false
 }
 
 
 
 
-# ----------------------------------------
-# IAM ROLE AND PERMISSION CONFIGURATION
-# ----------------------------------------
+# --------------------------------------------------
+# IAM & ECR CONFIGURATION
+# --------------------------------------------------
 
+# IAM ROLE
 variable "iam_role_name" {
-  description = "IAM role name assigned to application EC2 instances."
+  description = "Name of the IAM role attached to application EC2 instances."
   type        = string
 }
 
 variable "iam_service_principal" {
-  description = "AWS service permitted to assume the IAM role."
+  description = "AWS service principal allowed to assume the IAM role."
   type        = string
   default     = "ec2.amazonaws.com"
 }
 
+# IAM POLICY PERMISSIONS
 variable "iam_policy_actions" {
-  description = "ECR repository-level actions granted to the application EC2 role."
+  description = "List of ECR API actions permitted by the application IAM policy."
   type        = list(string)
 }
 
+# ECR REPOSITORY
 variable "ecr_repository_name" {
-  description = "Amazon ECR repository name containing the application image."
+  description = "Name of the Amazon ECR repository containing application images."
   type        = string
 }
 
 
 
 
-# --------------------------------
+# --------------------------------------------------
 # S3 STORAGE CONFIGURATION
-# --------------------------------
+# --------------------------------------------------
 
 variable "s3_bucket_name" {
-  description = "Globally unique S3 bucket name for the environment."
+  description = "Globally unique name of the S3 bucket used by the application."
   type        = string
 }
 
@@ -104,234 +113,202 @@ variable "s3_noncurrent_version_expiration_days" {
   description = "Number of days before noncurrent S3 object versions expire."
   type        = number
   default     = 90
-
-  validation {
-    condition     = var.s3_noncurrent_version_expiration_days >= 1
-    error_message = "S3 noncurrent version expiration must be at least one day."
-  }
 }
 
 
 
 
-# --------------------------------
+# --------------------------------------------------
 # RDS DATABASE CONFIGURATION
-# --------------------------------
+# --------------------------------------------------
 
+# DATABASE IDENTIFICATION
 variable "rds_name" {
-  description = "Unique identifier for the PostgreSQL RDS database."
+  description = "Identifier assigned to the Amazon RDS database instance."
   type        = string
 }
 
+variable "rds_db_name" {
+  description = "Name of the initial database created in the RDS PostgreSQL instance."
+  type        = string
+}
+
+# DATABASE AUTHENTICATION
 variable "rds_username" {
-  description = "Master username for RDS database authentication."
+  description = "Master username for the RDS PostgreSQL database."
   type        = string
 }
 
+# DATABASE ENGINE & COMPUTE
 variable "rds_engine_version" {
-  description = "Approved PostgreSQL engine version for the database."
+  description = "PostgreSQL engine version used by the RDS instance."
   type        = string
 }
 
 variable "rds_instance_class" {
-  description = "Compute instance class for the RDS database."
+  description = "Compute instance class used by the RDS database."
   type        = string
 }
 
+# DATABASE STORAGE
 variable "rds_allocated_storage" {
-  description = "Initial allocated RDS storage capacity in GiB."
+  description = "Initial allocated database storage capacity in GiB."
   type        = number
 }
 
 variable "rds_max_allocated_storage" {
-  description = "Maximum RDS storage capacity for storage autoscaling in GiB."
+  description = "Maximum storage capacity in GiB for RDS storage autoscaling."
   type        = number
 }
 
+# BACKUP & AVAILABILITY
 variable "rds_backup_retention_period" {
-  description = "Number of days to retain automated RDS backups."
+  description = "Number of days automated RDS backups are retained. Set to 0 to disable automated backups."
   type        = number
   default     = 35
-
-  validation {
-    condition     = var.rds_backup_retention_period >= 1 && var.rds_backup_retention_period <= 35
-    error_message = "RDS backup retention must be between 1 and 35 days."
-  }
 }
 
-
-
-
-# --------------------------------------------
-# EC2 COMPUTE AND CONTAINER CONFIGURATION
-# --------------------------------------------
-
-# EC2 IDENTIFICATION
-variable "ec2_name" {
-  description = "Name prefix for the application EC2 instance and security group."
-  type        = string
+variable "rds_multi_az" {
+  description = "Whether to enable Multi-AZ deployment for database high availability."
+  type        = bool
+  default     = false
 }
 
-# SECURITY CONFIGURATION
-variable "ssh_allowed_cidrs" {
-  description = "Approved IPv4 CIDRs permitted to access EC2 through SSH."
-  type        = set(string)
-  default     = []
-}
-
-variable "key_name" {
-  description = "Existing EC2 key pair name, required only when SSH access is enabled."
-  type        = string
-  default     = null
-  nullable    = true
-}
-
-# AMI CONFIGURATION
-variable "ec2_ami_id" {
-  description = "Approved EC2 AMI ID for the selected AWS region."
-  type        = string
-
-  validation {
-    condition     = can(regex("^ami-[0-9a-fA-F]+$", var.ec2_ami_id))
-    error_message = "Provide a valid-looking EC2 AMI ID."
-  }
-}
-
-# COMPUTE CONFIGURATION
-variable "ec2_instance_type" {
-  description = "EC2 instance type selected for the environment."
-  type        = string
-}
-
-# MONITORING CONFIGURATION
-variable "monitoring_enabled" {
-  description = "Enable detailed CloudWatch monitoring for the EC2 instance."
+# DELETION & SNAPSHOT CONFIGURATION
+variable "rds_deletion_protection" {
+  description = "Whether to prevent accidental deletion of the RDS database."
   type        = bool
   default     = true
 }
 
-# STORAGE CONFIGURATION
-variable "root_volume_size" {
-  description = "Size of the EC2 root EBS volume in GiB."
-  type        = number
-  default     = 30
+variable "rds_skip_final_snapshot" {
+  description = "Whether to skip the final database snapshot when deleting the RDS instance."
+  type        = bool
+  default     = false
 }
 
-variable "root_volume_type" {
-  description = "EBS volume type used for the EC2 root volume."
+variable "rds_final_snapshot_identifier" {
+  description = "Identifier assigned to the final RDS snapshot when final snapshots are enabled."
   type        = string
-  default     = "gp3"
 }
 
-variable "ebs_kms_key_id" {
-  description = "Optional KMS key ID or ARN used to encrypt the EC2 root EBS volume."
+
+
+
+# --------------------------------------------------
+# APPLICATION & EC2 CONFIGURATION
+# --------------------------------------------------
+
+# EC2 INSTANCE
+variable "ec2_name" {
+  description = "Name assigned to the application EC2 resources."
+  type        = string
+}
+
+variable "ec2_ami_id" {
+  description = "AMI ID used to launch application EC2 instances."
+  type        = string
+}
+
+variable "ec2_instance_type" {
+  description = "EC2 instance type used by the application Auto Scaling Group."
+  type        = string
+}
+
+# SSH ACCESS
+variable "key_name" {
+  description = "Optional EC2 key pair name for administrative SSH access."
   type        = string
   default     = null
   nullable    = true
 }
 
-# CONTAINER REGISTRY CONFIGURATION
-variable "ecr_registry" {
-  description = "Amazon ECR registry URL containing the application image."
-  type        = string
+variable "ssh_allowed_cidrs" {
+  description = "CIDR ranges permitted to establish SSH connections to application instances."
+  type        = set(string)
+  default     = []
+}
 
-  validation {
-    condition     = length(trimspace(var.ecr_registry)) > 0
-    error_message = "The ECR registry URL must not be empty."
-  }
+# CONTAINER IMAGE
+variable "ecr_registry" {
+  description = "Amazon ECR registry URL used to authenticate and pull application images."
+  type        = string
 }
 
 variable "image_name" {
-  description = "Docker application image repository name."
+  description = "Name of the application container image stored in ECR."
   type        = string
   default     = "task-management-api"
 }
 
 variable "image_tag" {
-  description = "Docker application image tag deployed to EC2."
+  description = "Tag identifying the application container image version to deploy."
   type        = string
 }
 
-# APPLICATION NETWORK CONFIGURATION
 variable "application_port" {
-  description = "HTTPS port exposed by Nginx to the Application Load Balancer."
+  description = "Port on which the application container receives traffic."
   type        = number
   default     = 8443
-
-  validation {
-    condition     = var.application_port >= 1 && var.application_port <= 65535
-    error_message = "Application port must be between 1 and 65535."
-  }
 }
 
 
 
 
-# --------------------------------
-# ALB CONFIGURATION
-# --------------------------------
+# --------------------------------------------------
+# APPLICATION LOAD BALANCER CONFIGURATION
+# --------------------------------------------------
 
-# ALB IDENTIFICATION
 variable "alb_name" {
-  description = "Name prefix for ALB resources."
+  description = "Name assigned to the Application Load Balancer."
   type        = string
 }
 
-# HTTPS CERTIFICATE CONFIGURATION
-variable "certificate_arn" {
-  description = "ACM certificate ARN; null disables HTTPS in LocalStack."
-  type        = string
-  default     = null
-  nullable    = true
-}
 
 
 
-
-# --------------------------------
+# --------------------------------------------------
 # AUTO SCALING GROUP CONFIGURATION
-# --------------------------------
+# --------------------------------------------------
 
 # ASG IDENTIFICATION
 variable "asg_name" {
-  description = "Name prefix for the application Auto Scaling Group."
+  description = "Name assigned to the application Auto Scaling Group."
   type        = string
 }
 
 # LAUNCH TEMPLATE CONFIGURATION
 variable "app_root_device_name" {
-  description = "Root device name of the AMI used by the Launch Template."
+  description = "Root block device name used by the application EC2 instances."
   type        = string
+  default     = "/dev/xvda"
 }
 
 # AUTO SCALING CAPACITY
 variable "asg_min_size" {
-  description = "Minimum number of application EC2 instances."
+  description = "Minimum number of EC2 instances maintained by the Auto Scaling Group."
   type        = number
-  default     = 2
 }
 
 variable "asg_desired_capacity" {
-  description = "Desired number of application EC2 instances."
+  description = "Desired number of EC2 instances maintained by the Auto Scaling Group."
   type        = number
-  default     = 2
 }
 
 variable "asg_max_size" {
-  description = "Maximum number of application EC2 instances."
+  description = "Maximum number of EC2 instances allowed in the Auto Scaling Group."
   type        = number
-  default     = 4
 }
 
-# ASG HEALTH CHECK CONFIGURATION
+# HEALTH CHECK & INSTANCE WARMUP
 variable "asg_health_check_grace_period" {
-  description = "Grace period before ASG starts evaluating instance health."
+  description = "Time in seconds the Auto Scaling Group waits before checking a newly launched instance's health."
   type        = number
   default     = 300
 }
 
 variable "asg_instance_warmup" {
-  description = "Time allowed for newly launched instances to stabilize."
+  description = "Time in seconds a newly launched instance needs to warm up before contributing to scaling metrics."
   type        = number
   default     = 300
 }
