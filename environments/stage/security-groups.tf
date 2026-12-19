@@ -205,3 +205,50 @@ resource "aws_vpc_security_group_ingress_rule" "ssh" {
 
   tags = local.common_tags
 }
+
+
+
+# -------------------------------------
+# SECRETS MANAGER ENDPOINT SECURITY GROUP
+# -------------------------------------
+
+resource "aws_security_group" "secrets_endpoint_sg" {
+  name        = "${var.ec2_name}-secrets-endpoint-sg"
+  description = "Security group for Secrets Manager VPC endpoint"
+  vpc_id      = module.vpc.vpc_id
+
+  ingress = []
+  egress  = []
+
+  tags = merge(local.common_tags, {
+    Name = "${var.ec2_name}-secrets-endpoint-sg"
+  })
+}
+
+# -------------------------------------
+# EC2 → SECRETS ENDPOINT (HTTPS)
+# -------------------------------------
+
+resource "aws_vpc_security_group_egress_rule" "ec2_to_secrets_endpoint" {
+  security_group_id            = aws_security_group.ec2_sg.id
+  referenced_security_group_id = aws_security_group.secrets_endpoint_sg.id
+
+  description = "Allow HTTPS from application EC2 to Secrets Manager endpoint"
+  ip_protocol = "tcp"
+  from_port   = 443
+  to_port     = 443
+}
+
+# -------------------------------------
+# SECRETS ENDPOINT ← EC2 (HTTPS)
+# -------------------------------------
+
+resource "aws_vpc_security_group_ingress_rule" "secrets_endpoint_from_ec2" {
+  security_group_id            = aws_security_group.secrets_endpoint_sg.id
+  referenced_security_group_id = aws_security_group.ec2_sg.id
+
+  description = "Allow HTTPS from application EC2 instances"
+  ip_protocol = "tcp"
+  from_port   = 443
+  to_port     = 443
+}

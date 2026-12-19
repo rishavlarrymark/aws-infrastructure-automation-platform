@@ -104,10 +104,58 @@ resource "aws_iam_policy" "application_s3" {
   tags   = var.tags
 }
 
-
 # S3 IAM ROLE POLICY ATTACHMENT
 
 resource "aws_iam_role_policy_attachment" "application_s3" {
   role       = aws_iam_role.application.name
   policy_arn = aws_iam_policy.application_s3.arn
+}
+
+
+
+# --------------------------------------------------
+# APPLICATION SECRETS MANAGER IAM PERMISSIONS POLICY DOCUMENT
+# --------------------------------------------------
+
+data "aws_iam_policy_document" "application_secret" {
+  statement {
+    sid       = "ReadApplicationDatabaseSecret"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [var.application_db_secret_arn]
+  }
+
+  statement {
+    sid       = "DecryptApplicationDatabaseSecret"
+    effect    = "Allow"
+    actions   = ["kms:Decrypt"]
+    resources = [var.secrets_kms_key_arn]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["secretsmanager.${var.aws_region}.amazonaws.com"]
+    }
+  }
+}
+
+# --------------------------------------------------
+# APPLICATION SECRETS MANAGER IAM POLICY
+# --------------------------------------------------
+
+resource "aws_iam_policy" "application_secret" {
+  name        = "${var.role_name}-secrets-manager-access"
+  description = "Allow EC2 to retrieve its application database secret and decrypt it using the designated KMS key."
+
+  policy = data.aws_iam_policy_document.application_secret.json
+  tags   = var.tags
+}
+
+# --------------------------------------------------
+# APPLICATION SECRETS MANAGER ROLE ATTACHMENT
+# --------------------------------------------------
+
+resource "aws_iam_role_policy_attachment" "application_secret" {
+  role       = aws_iam_role.application.name
+  policy_arn = aws_iam_policy.application_secret.arn
 }

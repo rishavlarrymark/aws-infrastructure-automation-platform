@@ -37,6 +37,24 @@ variable "s3_bucket_arn" {
 }
 
 
+# SECRETS MANAGER CONFIGURATION VARIABLES
+
+variable "application_db_secret_arn" {
+  type        = string
+  description = "ARN of the application database secret."
+}
+
+variable "secrets_kms_key_arn" {
+  type        = string
+  description = "KMS key ARN used to encrypt the application secret."
+}
+
+variable "aws_region" {
+  description = "AWS region where the application secret and KMS key are located."
+  type        = string
+}
+
+
 # COMMON TAGS
 
 variable "tags" {

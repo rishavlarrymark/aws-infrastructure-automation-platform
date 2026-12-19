@@ -62,7 +62,6 @@ module "secure_s3" {
 
 
 
-
 # --------------------------------------------------
 # IAM MODULE
 # --------------------------------------------------
@@ -81,10 +80,14 @@ module "iam_security" {
   # S3 Permissions
   s3_bucket_arn = module.secure_s3.bucket_arn
 
+  # Secrets Manager & KMS Permissions
+  application_db_secret_arn = module.secrets.application_db_secret_arn
+  secrets_kms_key_arn       = module.kms.key_arn
+  aws_region                = var.aws_region
+
   # Resource Tags
   tags = local.common_tags
 }
-
 
 
 
@@ -109,6 +112,9 @@ module "rds" {
   rds_engine_version = var.rds_engine_version
   rds_instance_class = var.rds_instance_class
 
+  # Database Credentials Encryption
+  secrets_kms_key_arn = module.kms.key_arn
+
   # Database Storage
   rds_allocated_storage     = var.rds_allocated_storage
   rds_max_allocated_storage = var.rds_max_allocated_storage
@@ -123,6 +129,36 @@ module "rds" {
   rds_final_snapshot_identifier = var.rds_final_snapshot_identifier
 
   # Resource Tags
+  tags = local.common_tags
+}
+
+
+
+
+# --------------------------------------------------
+# KMS MODULE
+# --------------------------------------------------
+
+module "kms" {
+  source = "../../modules/kms"
+
+  name = var.rds_name
+  tags = local.common_tags
+}
+
+
+
+
+# --------------------------------------------------
+# SECRETS MANAGER MODULE
+# --------------------------------------------------
+
+module "secrets" {
+  source = "../../modules/secrets"
+
+  name        = var.rds_name
+  kms_key_arn = module.kms.key_arn
+
   tags = local.common_tags
 }
 

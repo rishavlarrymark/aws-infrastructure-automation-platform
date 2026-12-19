@@ -37,6 +37,11 @@ variable "rds_username" {
   type        = string
 }
 
+variable "secrets_kms_key_arn" {
+  description = "Customer-managed KMS key ARN for RDS credentials."
+  type        = string
+}
+
 variable "rds_engine_version" {
   description = "PostgreSQL engine version."
   type        = string

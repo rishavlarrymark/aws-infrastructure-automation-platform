@@ -23,8 +23,9 @@ resource "aws_db_instance" "rds" {
   engine_version = var.rds_engine_version
   instance_class = var.rds_instance_class
 
-  db_name  = var.rds_db_name
-  username = var.rds_username
+  db_name                       = var.rds_db_name
+  username                      = var.rds_username
+  master_user_secret_kms_key_id = var.secrets_kms_key_arn
 
   manage_master_user_password = true
 
